@@ -263,12 +263,8 @@ export async function bookmarksPageHandler(c: AppContext) {
       pendingCount={pendingCount}
     >
       <section class="hero-intro">
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true" />
-          <span>Reading List</span>
-        </div>
         <h1 class="page-title">Saved &amp; Following</h1>
-        <p class="page-subtitle">Your bookmarked Plumina essays and latest dispatches from authors you follow.</p>
+        <p class="page-subtitle">Articles you saved and new posts from writers you follow.</p>
       </section>
 
       <section aria-labelledby="saved-heading" style="margin-bottom:2.75rem;">

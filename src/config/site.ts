@@ -1,14 +1,20 @@
 export const SITE = {
   name: 'Plumina',
-  tagline: 'Signal-first essays on edge engineering, calm futuristic design, and auto-assisted publishing.',
+  tagline: 'Thoughtful essays on technology, design, and the web.',
   description:
-    'Plumina is an auto-assisted publication running on Cloudflare Workers and D1 — featuring calm futuristic design, deep technical essays, and open RSS syndication.',
+    'Plumina is an independent publication featuring thoughtful essays on technology, design, and the web, reviewed by editors and available via RSS.',
   defaultUrl: 'https://plumina.workers.dev',
   locale: 'en_US',
   language: 'en',
   postsPerPage: 9,
   copyrightStartYear: 2026,
+  defaultGeminiModel: 'gemini-3.5-flash-lite',
 } as const;
+
+export function resolveGeminiModel(configuredModel?: string): string {
+  const trimmed = configuredModel?.trim();
+  return trimmed || SITE.defaultGeminiModel;
+}
 
 export function resolveSiteUrl(configuredUrl?: string, requestUrl?: string): string {
   if (requestUrl) {

@@ -31,7 +31,7 @@ describe('Plumina Milestone 1 HTTP routes', () => {
     const html = await res.text();
 
     assertBrandGuardrails(html);
-    expect(html).toContain('<title>Plumina — Auto-Assisted Edge Publishing</title>');
+    expect(html).toContain('<title>Plumina — Thoughtful Writing &amp; Ideas</title>');
     expect(html).toContain('property="og:site_name" content="Plumina"');
     expect(html).toContain('type="application/rss+xml"');
     expect(html).toContain('data-theme-toggle');

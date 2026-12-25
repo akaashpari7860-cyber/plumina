@@ -16,8 +16,8 @@ export async function categoriesIndexHandler(c: AppContext) {
   ]);
 
   const seo = {
-    title: `Categories | ${SITE.name}`,
-    description: `Browse editorial topics and categories published on ${SITE.name}.`,
+    title: `Topics | ${SITE.name}`,
+    description: `Browse topics and articles published on ${SITE.name}.`,
     canonicalUrl: `${siteUrl}/categories`,
     ogType: 'website' as const,
     ogImage: `${siteUrl}/og/default.svg`,
@@ -25,7 +25,7 @@ export async function categoriesIndexHandler(c: AppContext) {
       {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: `Categories — ${SITE.name}`,
+        name: `Topics — ${SITE.name}`,
         url: `${siteUrl}/categories`,
       },
     ],
@@ -41,13 +41,9 @@ export async function categoriesIndexHandler(c: AppContext) {
       pendingCount={pendingCount}
     >
       <section class="hero-intro">
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true" />
-          <span>Topics</span>
-        </div>
-        <h1 class="page-title">Categories</h1>
+        <h1 class="page-title">Topics</h1>
         <p class="page-subtitle">
-          Curated editorial tracks across edge engineering, calm futuristic design, auto-assisted AI workflows, and the open web.
+          Browse articles by topic across technology, design, AI, and the web.
         </p>
       </section>
 
@@ -110,7 +106,7 @@ export async function categoryDetailHandler(c: AppContext) {
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/">{SITE.name}</a>
         <span aria-hidden="true">/</span>
-        <a href="/categories">Categories</a>
+        <a href="/categories">Topics</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{category.name}</span>
       </nav>
@@ -118,7 +114,7 @@ export async function categoryDetailHandler(c: AppContext) {
       <section class="hero-intro">
         <div class="eyebrow">
           <span class="eyebrow-dot" aria-hidden="true" />
-          <span>Category • {category.post_count ?? posts.length} essays</span>
+          <span>Topic · {category.post_count ?? posts.length} articles</span>
         </div>
         <h1 class="page-title">{category.name}</h1>
         <p class="page-subtitle">{category.description}</p>

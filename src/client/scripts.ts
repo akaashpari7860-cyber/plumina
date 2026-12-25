@@ -64,6 +64,21 @@ export const CLIENT_ENHANCEMENTS_SCRIPT = `(function(){
     });
   }
 
+  // Close profile menu on outside click or Escape key
+  var profileMenu = document.querySelector('[data-profile-menu]');
+  if (profileMenu) {
+    document.addEventListener('click', function(ev){
+      if (profileMenu.open && !profileMenu.contains(ev.target)) {
+        profileMenu.open = false;
+      }
+    });
+    document.addEventListener('keydown', function(ev){
+      if (ev.key === 'Escape' && profileMenu.open) {
+        profileMenu.open = false;
+      }
+    });
+  }
+
   // Copy link
   document.querySelectorAll('[data-copy-link]').forEach(function(btn){
     btn.addEventListener('click', function(){

@@ -59,17 +59,13 @@ export async function studioDashboardHandler(c: AppContext) {
     >
       <section class="hero-intro" style="display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1rem;">
         <div>
-          <div class="eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true" />
-            <span>{SITE.name} Writing Studio</span>
-          </div>
           <h1 class="page-title" style="margin-bottom:0.35rem;">
-            Welcome back, {user.name.split(' ')[0]}
+            Writing Studio
           </h1>
           <p class="page-subtitle">
             {user.role === 'admin'
-              ? 'You are signed in as the Plumina Admin. You can publish directly and approve or reject community submissions.'
-              : 'Draft with live preview and autosave. Submitted posts enter moderation as pending until the Plumina admin approves them.'}
+              ? 'Write new posts, publish directly, or review submitted drafts in Moderation.'
+              : 'Draft with autosave and live preview. Submitted posts wait for admin review before going live.'}
           </p>
         </div>
 
@@ -312,7 +308,7 @@ async function renderEditorPage(c: AppContext, existingPost: PostDetail | null) 
           </label>
 
           <label class="field-group">
-            <span class="field-label">Category</span>
+            <span class="field-label">Topic</span>
             <select name="categoryId" class="select-field">
               {categories.map((cat) => (
                 <option value={cat.id} selected={existingPost ? cat.id === existingPost.category.id : false}>
@@ -323,7 +319,7 @@ async function renderEditorPage(c: AppContext, existingPost: PostDetail | null) 
           </label>
 
           <label class="field-group">
-            <span class="field-label">Cover Artwork Theme</span>
+            <span class="field-label">Fallback Artwork Style</span>
             <select name="coverTheme" class="select-field">
               <option value="prism-cyan" selected={(existingPost?.cover_theme ?? 'prism-cyan') === 'prism-cyan'}>
                 Prism Cyan
@@ -377,12 +373,12 @@ async function renderEditorPage(c: AppContext, existingPost: PostDetail | null) 
           </label>
 
           <label class="field-group" style="grid-column: 1 / -1;">
-            <span class="field-label">Excerpt / Summary (shown on cards, RSS &amp; SEO)</span>
+            <span class="field-label">Short Summary (shown on the home list &amp; search)</span>
             <input
               type="text"
               name="excerpt"
               value={existingPost?.excerpt ?? ''}
-              placeholder="One or two crisp sentences summarizing your essay..."
+              placeholder="One or two clear sentences summarizing your article..."
               maxlength={320}
               class="input-field"
             />
@@ -423,8 +419,8 @@ async function renderEditorPage(c: AppContext, existingPost: PostDetail | null) 
 
           <div class="editor-pane editor-pane-preview">
             <div class="preview-header">
-              <span>Sanitized Live Preview</span>
-              <span class="meta-row">Matches published rendering</span>
+              <span>Live Preview</span>
+              <span class="meta-row">Updates as you type</span>
             </div>
             <div id="editor-preview-output" class="prose preview-canvas" dangerouslySetInnerHTML={{ __html: rendered.html }} />
           </div>

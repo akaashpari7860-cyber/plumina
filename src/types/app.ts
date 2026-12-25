@@ -1,8 +1,9 @@
 import type { Context } from 'hono';
 
-export type AppBindings = Omit<Env, 'ADMIN_EMAIL' | 'SITE_URL'> & {
+export type AppBindings = Omit<Env, 'ADMIN_EMAIL' | 'SITE_URL' | 'GEMINI_MODEL'> & {
   ADMIN_EMAIL: string;
   SITE_URL: string;
+  GEMINI_MODEL: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   SESSION_SECRET?: string;

@@ -100,7 +100,7 @@ export function createSeededTestEnv(): { env: AppBindings; close: () => void } {
     SITE_NAME: 'Plumina',
     SITE_URL: 'https://plumina.workers.dev',
     ADMIN_EMAIL: 'admin@plumina.dev',
-    GEMINI_MODEL: 'gemini-2.5-flash',
+    GEMINI_MODEL: 'gemini-3.5-flash-lite',
     DAILY_DRAFT_COUNT: '2',
     GOOGLE_CLIENT_ID: 'test-google-client-id.apps.googleusercontent.com',
     GOOGLE_CLIENT_SECRET: 'test-google-client-secret',

@@ -18,7 +18,7 @@ export interface SeoMetadata {
 export function buildHomeSeo(siteUrl: string): SeoMetadata {
   const canonicalUrl = `${siteUrl}/`;
   return {
-    title: `${SITE.name} — Auto-Assisted Edge Publishing`,
+    title: `${SITE.name} — Thoughtful Writing & Ideas`,
     description: SITE.description,
     canonicalUrl,
     ogType: 'website',

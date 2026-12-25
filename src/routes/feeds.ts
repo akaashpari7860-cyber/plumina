@@ -53,9 +53,9 @@ export async function ogImageHandler(c: AppContext) {
   const rawSlug = (c.req.param('slug') ?? 'default').replace(/\.svg$/i, '');
   if (rawSlug === 'default') {
     const svg = renderOgSvg({
-      title: `${SITE.name} — Auto-Assisted Edge Publishing`,
+      title: `${SITE.name} — Thoughtful Writing & Ideas`,
       subtitle: SITE.tagline,
-      category: 'Editorial Dispatch',
+      category: SITE.name,
       theme: 'prism-cyan',
     });
     return c.body(svg, 200, {

@@ -40,7 +40,7 @@ export async function homeHandler(c: AppContext) {
       csrfToken={c.get('csrfToken')}
       pendingCount={pendingCount}
     >
-      {/* 1. Large Featured Post with Overlaid Image, Category Tag & Bold Condensed Title */}
+      {/* Featured post starts immediately near the top */}
       {featured && (
         <section class="featured-hero" aria-label="Featured story">
           <a href={`/articles/${featured.slug}`} class="featured-hero-frame">
@@ -74,13 +74,13 @@ export async function homeHandler(c: AppContext) {
 
       <AdSlot slotKey="home_banner" slots={adSlots} />
 
-      {/* 2. Magazine Two-Column Grid: Editorial Post List + Right Sidebar (Sidebar moves below on phones) */}
+      {/* Clean post list + Right sidebar (moves below posts on phones) */}
       <div class="magazine-grid">
         <div class="magazine-main">
           <div class="editorial-section-header">
-            <h2 class="editorial-section-title">Latest Essays</h2>
+            <h2 class="editorial-section-title">Latest</h2>
             <a href="/search" class="section-link">
-              All archive →
+              View all →
             </a>
           </div>
 
@@ -113,7 +113,6 @@ export async function homeHandler(c: AppContext) {
                         {post.category.name}
                       </a>
                       {post.ai_assisted === 1 && <span class="badge-ai-assisted">AI-assisted</span>}
-                      <time datetime={post.published_at}>{formatDate(post.published_at)}</time>
                       <span>{formatReadingTime(post.reading_time_minutes)}</span>
                     </div>
 
@@ -122,16 +121,6 @@ export async function homeHandler(c: AppContext) {
                     </h3>
 
                     <p class="editorial-entry-excerpt">{post.excerpt}</p>
-
-                    {post.tags.length > 0 && (
-                      <div class="tag-list" aria-label="Article tags">
-                        {post.tags.slice(0, 3).map((tag) => (
-                          <a href={`/tags/${tag.slug}`} class="tag-chip">
-                            #{tag.name}
-                          </a>
-                        ))}
-                      </div>
-                    )}
 
                     <div class="editorial-entry-footer">
                       <a href={`/authors/${post.author.slug}`} class="author-chip">
@@ -156,23 +145,23 @@ export async function homeHandler(c: AppContext) {
           ) : (
             <div class="empty-state">
               <p class="page-subtitle" style="margin-inline:auto;">
-                No published stories yet. Run local D1 migrations to load the Plumina sample posts.
+                No published articles yet.
               </p>
             </div>
           )}
         </div>
 
         {/* Right Sidebar: About, Follow, Popular Posts, Fresh Voices */}
-        <aside class="sidebar-rail" aria-label="Editorial sidebar">
+        <aside class="sidebar-rail" aria-label="Sidebar">
           <section class="sidebar-widget" aria-labelledby="sidebar-about">
             <h2 id="sidebar-about" class="sidebar-heading">
               About
             </h2>
             <p class="sidebar-text">
-              <strong>{SITE.name}</strong> is an independent, auto-assisted magazine covering edge engineering, calm web typography, and open publishing. Every essay is reviewed by an editor before publication.
+              <strong>{SITE.name}</strong> publishes clear, calm writing on technology, design, and the web. Every post is reviewed by an editor before going live.
             </p>
             <a href="/about" class="section-link">
-              Read our manifesto →
+              Learn more →
             </a>
           </section>
 
@@ -188,9 +177,9 @@ export async function homeHandler(c: AppContext) {
                 </a>
               </li>
               <li>
-                <a href="/sitemap.xml" class="sidebar-follow-link">
-                  <span>Sitemap</span>
-                  <span aria-hidden="true">↗</span>
+                <a href="/categories" class="sidebar-follow-link">
+                  <span>Topics</span>
+                  <span aria-hidden="true">→</span>
                 </a>
               </li>
               <li>
@@ -226,7 +215,6 @@ export async function homeHandler(c: AppContext) {
                     </a>
                     <div class="meta-row">
                       <span>{post.category.name}</span>
-                      <span>•</span>
                       <span>{formatReadingTime(post.reading_time_minutes)}</span>
                     </div>
                   </div>
@@ -252,7 +240,7 @@ export async function homeHandler(c: AppContext) {
                       <span class="voice-name">{author.name}</span>
                       <span class="voice-meta">
                         {author.title} · {author.post_count ?? 0}{' '}
-                        {(author.post_count ?? 0) === 1 ? 'essay' : 'essays'}
+                        {(author.post_count ?? 0) === 1 ? 'post' : 'posts'}
                       </span>
                     </div>
                   </a>
@@ -264,7 +252,7 @@ export async function homeHandler(c: AppContext) {
           {tags.length > 0 && (
             <section class="sidebar-widget" aria-labelledby="sidebar-tags">
               <h2 id="sidebar-tags" class="sidebar-heading">
-                Topics
+                Tags
               </h2>
               <div class="tag-list">
                 {tags.slice(0, 10).map((tag) => (

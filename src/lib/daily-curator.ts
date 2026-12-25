@@ -1,4 +1,4 @@
-import { SITE } from '../config/site';
+import { SITE, resolveGeminiModel } from '../config/site';
 import { PluminaRepository } from '../db/repository';
 import type { AppBindings } from '../types/app';
 import { buildSourceHash, selectDiverseTopics } from './dedupe';
@@ -33,7 +33,7 @@ export async function runDailyCurator(
   const trigger = options?.trigger ?? '0 7 * * *';
   const configuredCount = Number.parseInt(env.DAILY_DRAFT_COUNT || '2', 10);
   const targetCount = Math.min(Math.max(options?.targetCount ?? (Number.isFinite(configuredCount) ? configuredCount : 2), 1), 5);
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = resolveGeminiModel(env.GEMINI_MODEL);
 
   const repo = new PluminaRepository(env.DB);
   const errors: string[] = [];

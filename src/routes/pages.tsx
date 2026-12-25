@@ -19,7 +19,7 @@ export async function aboutPageHandler(c: AppContext) {
   const siteUrl = resolveSiteUrl(c.env.SITE_URL, c.req.url);
   const seo = {
     title: `About | ${SITE.name}`,
-    description: `Learn about ${SITE.name}, our calm futuristic design philosophy, editorial moderation, and AI-assisted transparency.`,
+    description: `Learn about ${SITE.name}, how we review articles, and how AI-assisted drafts are labeled.`,
     canonicalUrl: `${siteUrl}/about`,
     ogType: 'website' as const,
     ogImage: `${siteUrl}/og/default.svg`,
@@ -53,39 +53,39 @@ export async function aboutPageHandler(c: AppContext) {
           <span class="eyebrow-dot" aria-hidden="true" />
           <span>About {SITE.name}</span>
         </div>
-        <h1 class="page-title">Signal-first publishing at the edge.</h1>
+        <h1 class="page-title">Calm, readable writing on technology and design.</h1>
         <p class="page-subtitle">
-          {SITE.name} is an independent, auto-assisted publication built to keep long-form reading fast, legible, and free of tracking clutter.
+          {SITE.name} is an independent publication built to keep reading fast, comfortable, and free of clutter.
         </p>
       </section>
 
       <article class="prose" style="max-width:72ch;">
-        <h2>Our Editorial Philosophy</h2>
+        <h2>What {SITE.name} Is About</h2>
         <p>
-          Modern technical publishing too often swings between sluggish, tracker-heavy platforms and unattended AI content farms.{' '}
-          <strong>{SITE.name}</strong> takes a third path: server-rendered pages running globally on Cloudflare Workers &amp; D1, paired with calm futuristic typography in both dark and light mode.
+          Good writing deserves a quiet place to read it.{' '}
+          <strong>{SITE.name}</strong> focuses on clear typography, fast pages, and thoughtful light and dark themes so long articles stay easy to read on any screen.
         </p>
 
-        <h2>Human Review &amp; AI-Assisted Transparency</h2>
+        <h2>Human Review &amp; AI-Assisted Labels</h2>
         <p>
-          Every community essay and every daily AI-assisted draft enters our editorial queue as <strong>pending</strong> until reviewed and approved by the {SITE.name} administrator.
+          Every community submission and daily AI-assisted draft waits in our review queue as <strong>pending</strong> until approved by the {SITE.name} admin.
         </p>
         <ul>
           <li>
-            <strong>Original synthesis only:</strong> AI-assisted drafts summarize verified metadata from Hacker News, GitHub, and admin-approved RSS feeds without copying source prose or inventing facts.
+            <strong>Original drafts only:</strong> AI-assisted posts are written from scratch based on public topics from Hacker News, GitHub, and approved RSS feeds—never copied from source articles.
           </li>
           <li>
-            <strong>Clear labeling:</strong> Any article drafted with Gemini assistance carries a visible <strong>AI-assisted</strong> badge and links directly to its primary source.
+            <strong>Clear labeling:</strong> Any post drafted with Gemini carries a visible <strong>AI-assisted</strong> label and links back to its original source.
           </li>
           <li>
-            <strong>Open distribution:</strong> Every published post appears automatically in our <a href="/rss.xml">RSS 2.0 feed</a> and <a href="/sitemap.xml">XML sitemap</a>.
+            <strong>Open feeds:</strong> Every published article is available through our <a href="/rss.xml">RSS feed</a> and <a href="/sitemap.xml">sitemap</a>.
           </li>
         </ul>
 
-        <h2>Editorial Masthead</h2>
+        <h2>Writers</h2>
         <p>
-          {SITE.name} currently features {authors.length} contributor profiles across {categories.length} core tracks. Explore all writers on our{' '}
-          <a href="/authors">Authors directory</a>, or <a href={user ? '/studio/posts/new' : '/login'}>sign in with Google</a> to draft your own essay for review.
+          {SITE.name} currently features {authors.length} writers across {categories.length} topics. Browse everyone on our{' '}
+          <a href="/authors">Writers page</a>, or <a href={user ? '/studio/posts/new' : '/login'}>sign in with Google</a> to write a post for review.
         </p>
       </article>
     </Layout>
@@ -144,13 +144,13 @@ export async function contactGetHandler(c: AppContext) {
         </div>
         <h1 class="page-title">Contact {SITE.name}</h1>
         <p class="page-subtitle">
-          Have a factual correction, an RSS feed recommendation, or a privacy request? Send a direct note to the {SITE.name} editorial desk.
+          Have a correction, an RSS feed suggestion, or a privacy question? Send a note below.
         </p>
       </section>
 
       {sent && (
         <div class="alert-box alert-success" role="status">
-          Thank you — your message has been received by the {SITE.name} editorial desk.
+          Thank you — your message has been received.
         </div>
       )}
 

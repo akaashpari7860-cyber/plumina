@@ -75,7 +75,7 @@ describe('Plumina Daily AI-Assisted Curator (HN, GitHub, Approved RSS + Gemini)'
           tags: ['edge'],
         }),
         candidate,
-        'gemini-2.5-flash'
+        'gemini-3.5-flash-lite'
       )
     ).toThrow(/anti-copy/i);
   });

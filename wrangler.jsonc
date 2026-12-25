@@ -21,7 +21,7 @@
     // Sole admin Google account email for editorial approval/rejection rights
     "ADMIN_EMAIL": "akaashpari7860@gmail.com",
     // Free-tier Gemini model used by daily topic curator (API key lives ONLY in Cloudflare Secrets)
-    "GEMINI_MODEL": "gemini-2.5-flash",
+    "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "DAILY_DRAFT_COUNT": "2"
   },
   "d1_databases": [

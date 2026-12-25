@@ -78,7 +78,7 @@ export async function loginPageHandler(c: AppContext) {
           Sign in to {SITE.name}
         </h1>
         <p class="page-subtitle" style="margin-bottom:1.5rem;">
-          Draft essays in the Markdown Studio, submit articles for editorial review, bookmark stories, comment, and follow your favorite writers.
+          Write articles, save posts for later, join the discussion, and follow writers.
         </p>
 
         {errorCode && errorMessages[errorCode] && (
@@ -129,8 +129,7 @@ export async function loginPageHandler(c: AppContext) {
         )}
 
         <p class="meta-row" style="margin-top:1.25rem;">
-          Minimal OAuth scopes only (<code>openid email profile</code>). All submitted community posts enter moderation as{' '}
-          <strong>pending</strong> until approved by the Plumina admin.
+          We only request your name and email from Google. Submitted posts are reviewed by an admin before publishing.
         </p>
       </section>
     </Layout>

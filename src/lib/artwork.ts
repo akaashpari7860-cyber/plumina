@@ -148,7 +148,7 @@ export function renderOgSvg(options: {
       ? `<text x="84" y="486" fill="#cbd5e1" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="24">${escapeHtml(options.subtitle.slice(0, 86))}</text>`
       : ''
   }
-  <text x="84" y="544" fill="${p.stroke}" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="500">${escapeHtml(metaParts || 'Plumina • Auto-Assisted Edge Publishing')}</text>
+  <text x="84" y="544" fill="${p.stroke}" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="500">${escapeHtml(metaParts || 'Plumina · Thoughtful Writing & Ideas')}</text>
 </svg>`;
 }
 

@@ -43,13 +43,9 @@ export async function authorsIndexHandler(c: AppContext) {
       pendingCount={pendingCount}
     >
       <section class="hero-intro">
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true" />
-          <span>Masthead</span>
-        </div>
-        <h1 class="page-title">Authors</h1>
+        <h1 class="page-title">Writers</h1>
         <p class="page-subtitle">
-          The engineers, designers, and editorial strategists writing for {SITE.name}.
+          Meet the people writing and sharing ideas on {SITE.name}.
         </p>
       </section>
 
@@ -65,8 +61,8 @@ export async function authorsIndexHandler(c: AppContext) {
             </div>
             <p style="margin:0; color:var(--text-secondary);">{author.bio || `Contributor at ${SITE.name}.`}</p>
             <div class="meta-row" style="margin-top:auto;">
-              <span>{author.post_count ?? 0} published essays</span>
-              <span>•</span>
+              <span>{author.post_count ?? 0} published articles</span>
+              <span>·</span>
               <span>{author.follower_count ?? 0} followers</span>
             </div>
           </a>

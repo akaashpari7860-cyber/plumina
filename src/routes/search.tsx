@@ -38,13 +38,9 @@ export async function searchHandler(c: AppContext) {
       pendingCount={pendingCount}
     >
       <section class="hero-intro">
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true" />
-          <span>Archive Explorer</span>
-        </div>
         <h1 class="page-title">Search {SITE.name}</h1>
         <p class="page-subtitle">
-          Search across titles, essays, authors, categories, and tags.
+          Find articles by keyword, topic, writer, or tag.
         </p>
       </section>
 
@@ -56,16 +52,16 @@ export async function searchHandler(c: AppContext) {
               type="search"
               name="q"
               value={q}
-              placeholder="Search Cloudflare, typography, Gemini, RSS..."
+              placeholder="Search topics, titles, or authors..."
               class="input-field"
               aria-label="Search articles"
             />
           </label>
 
           <label style="display:flex; flex-direction:column; gap:0.3rem;">
-            <span style="font-size:0.78rem; font-weight:600; color:var(--text-muted);">Category</span>
-            <select name="category" class="select-field" aria-label="Filter by category">
-              <option value="">All categories</option>
+            <span style="font-size:0.78rem; font-weight:600; color:var(--text-muted);">Topic</span>
+            <select name="category" class="select-field" aria-label="Filter by topic">
+              <option value="">All topics</option>
               {categories.map((cat) => (
                 <option value={cat.slug} selected={cat.slug === category}>
                   {cat.name}
@@ -224,7 +220,7 @@ export async function tagDetailHandler(c: AppContext) {
       <section class="hero-intro">
         <div class="eyebrow">
           <span class="eyebrow-dot" aria-hidden="true" />
-          <span>Tag Archive • {posts.length} essays</span>
+          <span>Tag · {posts.length} articles</span>
         </div>
         <h1 class="page-title">#{tag.name}</h1>
         <p class="page-subtitle">All published {SITE.name} articles tagged with #{tag.name}.</p>
