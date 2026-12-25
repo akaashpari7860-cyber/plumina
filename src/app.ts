@@ -31,8 +31,12 @@ import {
   adminModerationPageHandler,
   approvePostApiHandler,
   deleteApprovedFeedApiHandler,
+  fetchPostImageApiHandler,
   rejectPostApiHandler,
+  removePostImageApiHandler,
   runDailyCuratorApiHandler,
+  searchPostUnsplashApiHandler,
+  selectPostImageApiHandler,
   toggleApprovedFeedApiHandler,
   updateAdSlotApiHandler,
 } from './routes/admin';
@@ -102,6 +106,10 @@ export function createApp() {
 
   app.post('/api/admin/posts/:id/approve', approvePostApiHandler);
   app.post('/api/admin/posts/:id/reject', rejectPostApiHandler);
+  app.post('/api/admin/posts/:id/images/search', searchPostUnsplashApiHandler);
+  app.post('/api/admin/posts/:id/images/fetch', fetchPostImageApiHandler);
+  app.post('/api/admin/posts/:id/images/select', selectPostImageApiHandler);
+  app.post('/api/admin/posts/:id/images/remove', removePostImageApiHandler);
   app.post('/api/admin/cron/run', runDailyCuratorApiHandler);
   app.post('/api/admin/feeds', addApprovedFeedApiHandler);
   app.post('/api/admin/feeds/:id/toggle', toggleApprovedFeedApiHandler);

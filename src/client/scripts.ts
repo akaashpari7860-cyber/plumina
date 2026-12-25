@@ -248,6 +248,190 @@ export const CLIENT_ENHANCEMENTS_SCRIPT = `(function(){
     });
   });
 
+  // Admin: Fetch, search, select, and remove Unsplash images (moderation + published posts)
+  document.querySelectorAll('[data-fetch-post-image]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var postId = btn.getAttribute('data-fetch-post-image');
+      var feedback =
+        document.querySelector('[data-image-feedback="' + postId + '"]') ||
+        document.querySelector('[data-article-image-status]');
+      btn.disabled = true;
+      if (feedback) feedback.textContent = 'Fetching relevant photo from Unsplash…';
+      apiFetch('/api/admin/posts/' + encodeURIComponent(postId) + '/images/fetch', {
+        method: 'POST',
+        body: {}
+      }).then(function(r){
+        btn.disabled = false;
+        if (!r.ok || !r.data.ok) {
+          if (feedback) feedback.textContent = (r.data && r.data.message) || 'Could not fetch image right now.';
+          return;
+        }
+        if (feedback) feedback.textContent = 'Image saved. Reloading…';
+        window.location.reload();
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-remove-post-image]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var postId = btn.getAttribute('data-remove-post-image');
+      var target = btn.getAttribute('data-remove-target') || 'cover';
+      var slotRaw = btn.getAttribute('data-remove-slot');
+      var feedback = document.querySelector('[data-image-feedback="' + postId + '"]');
+      btn.disabled = true;
+      if (feedback) feedback.textContent = 'Removing image…';
+      apiFetch('/api/admin/posts/' + encodeURIComponent(postId) + '/images/remove', {
+        method: 'POST',
+        body: {
+          target: target,
+          slotIndex: slotRaw !== null ? Number(slotRaw) : undefined
+        }
+      }).then(function(r){
+        btn.disabled = false;
+        if (!r.ok) {
+          if (feedback) feedback.textContent = (r.data && r.data.message) || 'Could not remove image.';
+          return;
+        }
+        window.location.reload();
+      });
+    });
+  });
+
+  function runUnsplashPickerSearch(postId) {
+    var picker = document.querySelector('[data-unsplash-picker="' + postId + '"]');
+    if (!picker) return;
+    var queryInput = picker.querySelector('[data-picker-query="' + postId + '"]');
+    var statusEl = picker.querySelector('[data-picker-status="' + postId + '"]');
+    var resultsEl = picker.querySelector('[data-picker-results="' + postId + '"]');
+    var query = queryInput ? queryInput.value.trim() : '';
+    if (statusEl) statusEl.textContent = 'Searching Unsplash…';
+    if (resultsEl) resultsEl.textContent = '';
+
+    apiFetch('/api/admin/posts/' + encodeURIComponent(postId) + '/images/search', {
+      method: 'POST',
+      body: { query: query }
+    }).then(function(r){
+      if (!r.ok || !r.data.ok) {
+        if (statusEl) statusEl.textContent = (r.data && r.data.message) || 'Unsplash search unavailable.';
+        return;
+      }
+      var photos = r.data.photos || [];
+      if (!photos.length) {
+        if (statusEl) statusEl.textContent = 'No photos matched "' + (r.data.query || query) + '". Try broader keywords.';
+        return;
+      }
+      if (statusEl) {
+        var rem = typeof r.data.remaining === 'number' ? ' · ' + r.data.remaining + ' requests left this hour' : '';
+        statusEl.textContent = 'Click a photo to select it' + rem;
+      }
+      if (!resultsEl) return;
+      photos.forEach(function(photo){
+        var item = document.createElement('div');
+        item.className = 'mod-picker-item';
+
+        var img = document.createElement('img');
+        img.src = photo.thumbUrl || photo.url;
+        img.alt = photo.alt || 'Unsplash photo option';
+        img.loading = 'lazy';
+        img.className = 'mod-picker-thumb';
+        item.appendChild(img);
+
+        var credit = document.createElement('div');
+        credit.className = 'cover-credit';
+        credit.appendChild(document.createTextNode('Photo by '));
+        var authorLink = document.createElement('a');
+        authorLink.href = photo.authorUrl;
+        authorLink.target = '_blank';
+        authorLink.rel = 'noopener noreferrer';
+        authorLink.textContent = photo.authorName;
+        credit.appendChild(authorLink);
+        credit.appendChild(document.createTextNode(' on '));
+        var unsplashLink = document.createElement('a');
+        unsplashLink.href = 'https://unsplash.com/?utm_source=plumina&utm_medium=referral';
+        unsplashLink.target = '_blank';
+        unsplashLink.rel = 'noopener noreferrer';
+        unsplashLink.textContent = 'Unsplash';
+        credit.appendChild(unsplashLink);
+        item.appendChild(credit);
+
+        var useBtn = document.createElement('button');
+        useBtn.type = 'button';
+        useBtn.className = 'primary-btn mod-picker-use-btn';
+        useBtn.textContent = 'Use photo';
+        useBtn.addEventListener('click', function(){
+          var target = picker.getAttribute('data-active-target') || 'cover';
+          var slotStr = picker.getAttribute('data-active-slot');
+          useBtn.disabled = true;
+          if (statusEl) statusEl.textContent = 'Saving selected image…';
+          apiFetch('/api/admin/posts/' + encodeURIComponent(postId) + '/images/select', {
+            method: 'POST',
+            body: {
+              target: target,
+              slotIndex: slotStr !== null && slotStr !== '' ? Number(slotStr) : undefined,
+              photo: photo
+            }
+          }).then(function(sr){
+            useBtn.disabled = false;
+            if (!sr.ok) {
+              if (statusEl) statusEl.textContent = (sr.data && sr.data.message) || 'Could not apply image.';
+              return;
+            }
+            window.location.reload();
+          });
+        });
+        item.appendChild(useBtn);
+        resultsEl.appendChild(item);
+      });
+    });
+  }
+
+  document.querySelectorAll('[data-open-unsplash-picker]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var postId = btn.getAttribute('data-open-unsplash-picker');
+      var target = btn.getAttribute('data-picker-target') || 'cover';
+      var slot = btn.getAttribute('data-picker-slot') || '';
+      var defaultQuery = btn.getAttribute('data-default-query') || '';
+      var picker = document.querySelector('[data-unsplash-picker="' + postId + '"]');
+      if (!picker) return;
+      picker.hidden = false;
+      picker.setAttribute('data-active-target', target);
+      picker.setAttribute('data-active-slot', slot);
+      var modeLabel = picker.querySelector('[data-picker-mode-label]');
+      if (modeLabel) {
+        modeLabel.textContent =
+          target === 'inline'
+            ? 'Choose in-article photo #' + String(Number(slot || '0') + 1)
+            : 'Choose cover photo';
+      }
+      var queryInput = picker.querySelector('[data-picker-query="' + postId + '"]');
+      if (queryInput && !queryInput.value.trim()) queryInput.value = defaultQuery;
+      runUnsplashPickerSearch(postId);
+    });
+  });
+
+  document.querySelectorAll('[data-close-unsplash-picker]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var postId = btn.getAttribute('data-close-unsplash-picker');
+      var picker = document.querySelector('[data-unsplash-picker="' + postId + '"]');
+      if (picker) picker.hidden = true;
+    });
+  });
+
+  document.querySelectorAll('[data-picker-search-btn]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      runUnsplashPickerSearch(btn.getAttribute('data-picker-search-btn'));
+    });
+  });
+
+  document.querySelectorAll('[data-picker-query]').forEach(function(input){
+    input.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        runUnsplashPickerSearch(input.getAttribute('data-picker-query'));
+      }
+    });
+  });
+
   // Admin: Run daily AI curator on demand & manage approved RSS feeds
   var runCuratorBtn = document.querySelector('[data-run-curator]');
   var curatorStatus = document.querySelector('[data-curator-status]');

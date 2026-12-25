@@ -50,6 +50,7 @@ export async function homeHandler(c: AppContext) {
                 label={featured.category.name}
                 seed={featured.slug}
                 imageUrl={featured.cover_image_url}
+                imageAlt={featured.cover_image_alt}
                 title={featured.title}
                 hideLabel
               />
@@ -68,7 +69,13 @@ export async function homeHandler(c: AppContext) {
               </div>
             </div>
           </a>
-          {featured.cover_image_url && <CoverCredit credit={featured.cover_image_credit} />}
+          {featured.cover_image_url && (
+            <CoverCredit
+              credit={featured.cover_image_credit}
+              authorName={featured.cover_image_author_name}
+              authorUrl={featured.cover_image_author_url}
+            />
+          )}
         </section>
       )}
 
@@ -100,11 +107,18 @@ export async function homeHandler(c: AppContext) {
                         label={post.category.name}
                         seed={post.slug}
                         imageUrl={post.cover_image_url}
+                        imageAlt={post.cover_image_alt}
                         title={post.title}
                         compact
                       />
                     </a>
-                    {post.cover_image_url && <CoverCredit credit={post.cover_image_credit} />}
+                    {post.cover_image_url && (
+                      <CoverCredit
+                        credit={post.cover_image_credit}
+                        authorName={post.cover_image_author_name}
+                        authorUrl={post.cover_image_author_url}
+                      />
+                    )}
                   </div>
 
                   <div class="editorial-entry-body">

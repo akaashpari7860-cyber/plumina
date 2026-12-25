@@ -11,5 +11,8 @@ ADMIN_EMAIL=your-google-email@gmail.com
 # Google Gemini API key from Google AI Studio (free tier, no credit card)
 GEMINI_API_KEY=your-gemini-api-key
 
+# Unsplash API Access Key (server-side only; free Demo tier: 50 req/hr)
+UNSPLASH_ACCESS_KEY=your-unsplash-access-key
+
 # Optional GitHub personal access token (public read-only) to avoid unauthenticated GitHub Search rate limits
 # GITHUB_TOKEN=

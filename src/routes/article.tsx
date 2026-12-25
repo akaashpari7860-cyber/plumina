@@ -108,11 +108,34 @@ export async function articleHandler(c: AppContext) {
             label={post.category.name}
             seed={post.slug}
             imageUrl={post.cover_image_url}
+            imageAlt={post.cover_image_alt}
             title={post.title}
           />
         </div>
-        {post.cover_image_url && <CoverCredit credit={post.cover_image_credit} />}
+        {post.cover_image_url && (
+          <CoverCredit
+            credit={post.cover_image_credit}
+            authorName={post.cover_image_author_name}
+            authorUrl={post.cover_image_author_url}
+          />
+        )}
       </figure>
+
+      {user?.role === 'admin' && (
+        <div class="admin-article-bar" data-admin-article-images={post.id}>
+          <span class="meta-row" data-article-image-status>
+            Admin: {post.cover_image_url ? 'Unsplash/cover image active' : 'No cover image yet'}
+          </span>
+          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <button type="button" class="icon-btn" data-fetch-post-image={post.id}>
+              Fetch image
+            </button>
+            <a href="/admin/moderation?status=published" class="icon-btn">
+              Manage images
+            </a>
+          </div>
+        </div>
+      )}
 
       {post.ai_assisted === 1 && (
         <aside class="alert-box alert-info" aria-label="AI-assisted editorial disclosure" style="margin-bottom:1.5rem;">

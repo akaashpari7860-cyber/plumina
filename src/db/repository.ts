@@ -36,6 +36,11 @@ interface PostJoinRow {
   cover_theme: string;
   cover_image_url?: string | null;
   cover_image_credit?: string | null;
+  cover_image_alt?: string | null;
+  cover_image_author_name?: string | null;
+  cover_image_author_url?: string | null;
+  cover_image_unsplash_id?: string | null;
+  cover_image_download_location?: string | null;
   status: PostStatus;
   featured: number;
   reading_time_minutes: number;
@@ -92,7 +97,10 @@ interface CommentJoinRow {
 }
 
 const POST_SUMMARY_SELECT = `
-  p.id, p.slug, p.title, p.excerpt, p.cover_theme, p.cover_image_url, p.cover_image_credit, p.status, p.featured,
+  p.id, p.slug, p.title, p.excerpt, p.cover_theme, p.cover_image_url, p.cover_image_credit,
+  p.cover_image_alt, p.cover_image_author_name, p.cover_image_author_url,
+  p.cover_image_unsplash_id, p.cover_image_download_location,
+  p.status, p.featured,
   p.reading_time_minutes, p.word_count, p.seo_title, p.seo_description,
   p.ai_assisted, p.source_url, p.source_name,
   p.moderation_note, p.reviewed_by, p.reviewed_at,
@@ -116,6 +124,11 @@ function mapRowToPostSummary(row: PostJoinRow, tagsByPost: Map<string, Tag[]>): 
     cover_theme: row.cover_theme,
     cover_image_url: row.cover_image_url ?? null,
     cover_image_credit: row.cover_image_credit ?? '',
+    cover_image_alt: row.cover_image_alt ?? '',
+    cover_image_author_name: row.cover_image_author_name ?? '',
+    cover_image_author_url: row.cover_image_author_url ?? '',
+    cover_image_unsplash_id: row.cover_image_unsplash_id ?? '',
+    cover_image_download_location: row.cover_image_download_location ?? '',
     status: row.status,
     featured: row.featured,
     reading_time_minutes: row.reading_time_minutes,
@@ -832,11 +845,20 @@ export class PluminaRepository {
             ? existing.published_at
             : null;
 
+      const coverUrlChanged = safeCoverImageUrl !== (existing.cover_image_url ?? null);
+      const nextCoverAlt = coverUrlChanged ? '' : existing.cover_image_alt;
+      const nextAuthorName = coverUrlChanged ? '' : existing.cover_image_author_name;
+      const nextAuthorUrl = coverUrlChanged ? '' : existing.cover_image_author_url;
+      const nextUnsplashId = coverUrlChanged ? '' : existing.cover_image_unsplash_id;
+      const nextDownloadLocation = coverUrlChanged ? '' : existing.cover_image_download_location;
+
       await this.db
         .prepare(
           `UPDATE posts
            SET slug = ?, title = ?, excerpt = ?, content_md = ?, cover_theme = ?,
                cover_image_url = ?, cover_image_credit = ?,
+               cover_image_alt = ?, cover_image_author_name = ?, cover_image_author_url = ?,
+               cover_image_unsplash_id = ?, cover_image_download_location = ?,
                status = ?, reading_time_minutes = ?, word_count = ?,
                category_id = ?, published_at = ?, updated_at = ?,
                moderation_note = CASE WHEN ? = 'pending' THEN '' ELSE moderation_note END
@@ -850,6 +872,11 @@ export class PluminaRepository {
           safeCover,
           safeCoverImageUrl,
           safeCoverImageCredit,
+          nextCoverAlt,
+          nextAuthorName,
+          nextAuthorUrl,
+          nextUnsplashId,
+          nextDownloadLocation,
           nextStatus,
           stats.minutes,
           stats.wordCount,
@@ -907,6 +934,101 @@ export class PluminaRepository {
 
   async deletePost(postId: string): Promise<void> {
     await this.db.prepare('DELETE FROM posts WHERE id = ?').bind(postId).run();
+  }
+
+  /**
+   * Updates cover image metadata and/or in-article Markdown images without altering
+   * post publication status, slug, or author. Used by Admin Moderation & Fetch Image.
+   */
+  async updatePostImages(
+    postId: string,
+    params: {
+      cover?: {
+        url: string | null;
+        credit: string;
+        alt: string;
+        authorName: string;
+        authorUrl: string;
+        unsplashId: string;
+        downloadLocation: string;
+      };
+      contentMd?: string;
+    }
+  ): Promise<PostDetail | null> {
+    const existing = await this.getPostById(postId);
+    if (!existing) return null;
+
+    const now = new Date().toISOString();
+    const nextContent =
+      params.contentMd !== undefined ? sanitizeMultilineText(params.contentMd, 60000) : existing.content_md;
+    const stats = estimateReadingTime(nextContent);
+
+    const coverUrl =
+      params.cover !== undefined ? sanitizeHttpUrl(params.cover.url) : existing.cover_image_url;
+    const coverCredit =
+      params.cover !== undefined
+        ? coverUrl
+          ? sanitizePlainText(params.cover.credit, 160)
+          : ''
+        : existing.cover_image_credit;
+    const coverAlt =
+      params.cover !== undefined
+        ? coverUrl
+          ? sanitizePlainText(params.cover.alt, 180)
+          : ''
+        : existing.cover_image_alt;
+    const authorName =
+      params.cover !== undefined
+        ? coverUrl
+          ? sanitizePlainText(params.cover.authorName, 80)
+          : ''
+        : existing.cover_image_author_name;
+    const authorUrl =
+      params.cover !== undefined
+        ? coverUrl
+          ? sanitizeHttpUrl(params.cover.authorUrl) ?? ''
+          : ''
+        : existing.cover_image_author_url;
+    const unsplashId =
+      params.cover !== undefined
+        ? coverUrl
+          ? sanitizePlainText(params.cover.unsplashId, 40)
+          : ''
+        : existing.cover_image_unsplash_id;
+    const downloadLocation =
+      params.cover !== undefined
+        ? coverUrl
+          ? sanitizeHttpUrl(params.cover.downloadLocation) ?? ''
+          : ''
+        : existing.cover_image_download_location;
+
+    await this.db
+      .prepare(
+        `UPDATE posts
+         SET content_md = ?, reading_time_minutes = ?, word_count = ?,
+             cover_image_url = ?, cover_image_credit = ?, cover_image_alt = ?,
+             cover_image_author_name = ?, cover_image_author_url = ?,
+             cover_image_unsplash_id = ?, cover_image_download_location = ?,
+             updated_at = ?
+         WHERE id = ?`
+      )
+      .bind(
+        nextContent,
+        stats.minutes,
+        stats.wordCount,
+        coverUrl,
+        coverCredit,
+        coverAlt,
+        authorName,
+        authorUrl,
+        unsplashId,
+        downloadLocation,
+        now,
+        postId
+      )
+      .run();
+
+    return this.getPostById(postId);
   }
 
   async moderatePost(params: {
@@ -1330,6 +1452,13 @@ export class PluminaRepository {
     contentMd: string;
     categoryId: string;
     coverTheme: string;
+    coverImageUrl?: string | null;
+    coverImageCredit?: string;
+    coverImageAlt?: string;
+    coverImageAuthorName?: string;
+    coverImageAuthorUrl?: string;
+    coverImageUnsplashId?: string;
+    coverImageDownloadLocation?: string;
     tags: SanitizedTag[];
     sourceType: 'hackernews' | 'github' | 'rss';
     sourceName: string;
@@ -1347,6 +1476,13 @@ export class PluminaRepository {
     const safeExcerpt = sanitizePlainText(params.excerpt, 320);
     const safeContent = sanitizeMultilineText(params.contentMd, 60000);
     const safeCover = sanitizeCoverTheme(params.coverTheme);
+    const safeCoverImageUrl = sanitizeHttpUrl(params.coverImageUrl);
+    const safeCoverImageCredit = safeCoverImageUrl ? sanitizePlainText(params.coverImageCredit ?? '', 160) : '';
+    const safeCoverImageAlt = safeCoverImageUrl ? sanitizePlainText(params.coverImageAlt ?? '', 180) : '';
+    const safeCoverAuthorName = safeCoverImageUrl ? sanitizePlainText(params.coverImageAuthorName ?? '', 80) : '';
+    const safeCoverAuthorUrl = safeCoverImageUrl ? sanitizeHttpUrl(params.coverImageAuthorUrl) ?? '' : '';
+    const safeCoverUnsplashId = safeCoverImageUrl ? sanitizePlainText(params.coverImageUnsplashId ?? '', 40) : '';
+    const safeCoverDownloadLoc = safeCoverImageUrl ? sanitizeHttpUrl(params.coverImageDownloadLocation) ?? '' : '';
     const safeSourceUrl = sanitizeHttpUrl(params.sourceUrl);
     const safeSourceName = sanitizePlainText(params.sourceName, 100);
     const stats = estimateReadingTime(safeContent);
@@ -1376,10 +1512,14 @@ export class PluminaRepository {
     await this.db
       .prepare(
         `INSERT INTO posts (
-           id, slug, title, excerpt, content_md, cover_theme, status, featured,
+           id, slug, title, excerpt, content_md, cover_theme,
+           cover_image_url, cover_image_credit, cover_image_alt,
+           cover_image_author_name, cover_image_author_url,
+           cover_image_unsplash_id, cover_image_download_location,
+           status, featured,
            reading_time_minutes, word_count, ai_assisted, source_url, source_name, source_hash,
            moderation_note, author_id, category_id, published_at, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, 1, ?, ?, ?, '', ?, ?, NULL, ?, ?)`
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, 1, ?, ?, ?, '', ?, ?, NULL, ?, ?)`
       )
       .bind(
         postId,
@@ -1388,6 +1528,13 @@ export class PluminaRepository {
         safeExcerpt,
         safeContent,
         safeCover,
+        safeCoverImageUrl,
+        safeCoverImageCredit,
+        safeCoverImageAlt,
+        safeCoverAuthorName,
+        safeCoverAuthorUrl,
+        safeCoverUnsplashId,
+        safeCoverDownloadLoc,
         stats.minutes,
         stats.wordCount,
         safeSourceUrl,

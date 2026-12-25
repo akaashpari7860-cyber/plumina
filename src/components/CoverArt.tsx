@@ -1,11 +1,15 @@
 import type { FC } from 'hono/jsx';
+import { UNSPLASH_HOME_URL, buildUnsplashReferralUrl } from '../lib/unsplash';
 
 interface CoverArtProps {
   theme: string;
   label: string;
   seed: string;
   imageUrl?: string | null;
+  imageAlt?: string;
   imageCredit?: string;
+  authorName?: string;
+  authorUrl?: string;
   title?: string;
   compact?: boolean;
   showCredit?: boolean;
@@ -55,7 +59,26 @@ function hashSeed(seed: string): number {
   return Math.abs(hash);
 }
 
-export const CoverCredit: FC<{ credit?: string }> = ({ credit }) => {
+export const CoverCredit: FC<{ credit?: string; authorName?: string; authorUrl?: string }> = ({
+  credit,
+  authorName,
+  authorUrl,
+}) => {
+  if (authorName && authorUrl) {
+    const safeAuthorUrl = buildUnsplashReferralUrl(authorUrl);
+    return (
+      <figcaption class="cover-credit">
+        Photo by{' '}
+        <a href={safeAuthorUrl} target="_blank" rel="noopener noreferrer">
+          {authorName}
+        </a>{' '}
+        on{' '}
+        <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer">
+          Unsplash
+        </a>
+      </figcaption>
+    );
+  }
   if (!credit) return null;
   return <figcaption class="cover-credit">Image credit: {credit}</figcaption>;
 };
@@ -65,7 +88,10 @@ export const CoverArt: FC<CoverArtProps> = ({
   label,
   seed,
   imageUrl,
+  imageAlt,
   imageCredit,
+  authorName,
+  authorUrl,
   title,
   compact = false,
   showCredit = false,
@@ -75,17 +101,17 @@ export const CoverArt: FC<CoverArtProps> = ({
     const imgEl = (
       <img
         src={imageUrl}
-        alt={title ? `${title} cover image` : `${label} cover image`}
+        alt={imageAlt || (title ? `${title} cover image` : `${label} cover image`)}
         class="cover-photo"
         loading="lazy"
-        referrerpolicy="no-referrer"
+        decoding="async"
       />
     );
-    if (showCredit && imageCredit) {
+    if (showCredit && (imageCredit || (authorName && authorUrl))) {
       return (
         <figure class="cover-figure">
           {imgEl}
-          <CoverCredit credit={imageCredit} />
+          <CoverCredit credit={imageCredit} authorName={authorName} authorUrl={authorUrl} />
         </figure>
       );
     }

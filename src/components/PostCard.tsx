@@ -12,12 +12,19 @@ export const PostCard: FC<{ post: PostSummary }> = ({ post }) => (
         label={post.category.name}
         seed={post.slug}
         imageUrl={post.cover_image_url}
+        imageAlt={post.cover_image_alt}
         title={post.title}
         compact
       />
     </a>
     <div class="post-card-body">
-      {post.cover_image_url && post.cover_image_credit && <CoverCredit credit={post.cover_image_credit} />}
+      {post.cover_image_url && (post.cover_image_author_name || post.cover_image_credit) && (
+        <CoverCredit
+          credit={post.cover_image_credit}
+          authorName={post.cover_image_author_name}
+          authorUrl={post.cover_image_author_url}
+        />
+      )}
 
       <div class="meta-row">
         <a href={`/categories/${post.category.slug}`} class="category-badge">

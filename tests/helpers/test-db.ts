@@ -80,6 +80,7 @@ export function createSeededTestEnv(): { env: AppBindings; close: () => void } {
   const m5 = readFileSync(resolve(process.cwd(), 'migrations/0005_contact_messages.sql'), 'utf-8');
   const m6 = readFileSync(resolve(process.cwd(), 'migrations/0006_cover_images.sql'), 'utf-8');
   const m7 = readFileSync(resolve(process.cwd(), 'migrations/0007_ad_slots.sql'), 'utf-8');
+  const m8 = readFileSync(resolve(process.cwd(), 'migrations/0008_unsplash_images.sql'), 'utf-8');
 
   sqlite.exec(m1);
   sqlite.exec(m2);
@@ -88,6 +89,7 @@ export function createSeededTestEnv(): { env: AppBindings; close: () => void } {
   sqlite.exec(m5);
   sqlite.exec(m6);
   sqlite.exec(m7);
+  sqlite.exec(m8);
 
   const d1Mock = {
     prepare(sql: string) {

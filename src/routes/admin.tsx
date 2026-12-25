@@ -2,6 +2,7 @@ import { SITE, resolveGeminiModel, resolveSiteUrl } from '../config/site';
 import { PluminaRepository } from '../db/repository';
 import { Layout } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
+import { CoverCredit } from '../components/CoverArt';
 import { isValidAdSlotKey, validateAdsterraSnippet } from '../lib/ads';
 import { requireAdminApi, verifyCsrf } from '../lib/auth';
 import { runDailyCurator } from '../lib/daily-curator';
@@ -9,6 +10,25 @@ import { renderMarkdown } from '../lib/markdown';
 import { enforceRateLimit } from '../lib/rate-limit';
 import { formatDate, formatReadingTime } from '../lib/reading-time';
 import { sanitizePlainText } from '../lib/sanitize';
+import {
+  MAX_INLINE_IMAGES,
+  UNSPLASH_HOME_URL,
+  appendInlineImageToMarkdown,
+  buildUnsplashReferralUrl,
+  buildUnsplashSearchQuery,
+  extractInlineImages,
+  formatUnsplashCreditText,
+  insertInlineImagesIntoMarkdown,
+  isAllowedUnsplashDownloadLocation,
+  isAllowedUnsplashImageUrl,
+  removeInlineImageFromMarkdown,
+  replaceInlineImageInMarkdown,
+  searchUnsplashPhotos,
+  selectUnsplashImagesForPost,
+  shouldIncludeInlineImages,
+  triggerUnsplashDownload,
+  type UnsplashPhoto,
+} from '../lib/unsplash';
 import type { AppContext } from '../types/app';
 
 export async function adminModerationPageHandler(c: AppContext) {
@@ -124,6 +144,13 @@ export async function adminModerationPageHandler(c: AppContext) {
         <div class="moderation-list">
           {posts.map((post) => {
             const preview = renderMarkdown(post.content_md);
+            const inlineImages = extractInlineImages(post.content_md);
+            const defaultQuery = buildUnsplashSearchQuery({
+              title: post.title,
+              categoryName: post.category.name,
+              tags: post.tags.map((t) => t.name),
+            });
+
             return (
               <article class="panel-card moderation-card" data-moderation-card={post.id}>
                 <div class="meta-row" style="margin-bottom:0.45rem;">
@@ -134,7 +161,13 @@ export async function adminModerationPageHandler(c: AppContext) {
                   <span>Updated {formatDate(post.updated_at)}</span>
                 </div>
 
-                <h2 style="margin:0 0 0.45rem; font-size:1.3rem;">{post.title}</h2>
+                <h2 style="margin:0 0 0.45rem; font-size:1.3rem;">
+                  {post.status === 'published' ? (
+                    <a href={`/articles/${post.slug}`}>{post.title}</a>
+                  ) : (
+                    post.title
+                  )}
+                </h2>
                 <p style="margin:0 0 0.85rem; color:var(--text-secondary);">{post.excerpt}</p>
 
                 {post.source_url && (
@@ -160,6 +193,164 @@ export async function adminModerationPageHandler(c: AppContext) {
                     <span class="tag-chip">#{tag.name}</span>
                   ))}
                 </div>
+
+                {/* Unsplash Image Preview, Fetch, Change & Remove Controls */}
+                <section class="mod-images-box" data-post-images-box={post.id} aria-label="Article images">
+                  <div class="mod-images-header">
+                    <strong class="mod-images-label">Images</strong>
+                    <div class="mod-images-actions">
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        data-fetch-post-image={post.id}
+                      >
+                        Fetch image
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        data-open-unsplash-picker={post.id}
+                        data-picker-target="cover"
+                        data-default-query={defaultQuery}
+                      >
+                        {post.cover_image_url ? 'Change cover' : 'Choose cover'}
+                      </button>
+                      {post.cover_image_url && (
+                        <button
+                          type="button"
+                          class="icon-btn btn-danger"
+                          data-remove-post-image={post.id}
+                          data-remove-target="cover"
+                        >
+                          Remove cover
+                        </button>
+                      )}
+                      {inlineImages.length < MAX_INLINE_IMAGES && (
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          data-open-unsplash-picker={post.id}
+                          data-picker-target="inline"
+                          data-picker-slot={String(inlineImages.length)}
+                          data-default-query={defaultQuery}
+                        >
+                          + In-article image
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div class="meta-row" data-image-feedback={post.id} aria-live="polite" />
+
+                  <div class="mod-image-grid">
+                    <div class="mod-image-card">
+                      <span class="mod-image-slot-tag">Cover</span>
+                      {post.cover_image_url ? (
+                        <figure class="cover-figure" style="margin:0;">
+                          <img
+                            src={post.cover_image_url}
+                            alt={post.cover_image_alt || `${post.title} cover preview`}
+                            class="mod-image-thumb"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                          <CoverCredit
+                            credit={post.cover_image_credit}
+                            authorName={post.cover_image_author_name}
+                            authorUrl={post.cover_image_author_url}
+                          />
+                          {post.cover_image_alt && (
+                            <span class="mod-image-alt">Alt: {post.cover_image_alt}</span>
+                          )}
+                        </figure>
+                      ) : (
+                        <p class="meta-row" style="margin:0.35rem 0 0;">
+                          No cover image (uses fallback artwork)
+                        </p>
+                      )}
+                    </div>
+
+                    {inlineImages.map((img) => (
+                      <div class="mod-image-card">
+                        <div class="mod-image-card-top">
+                          <span class="mod-image-slot-tag">In-article #{img.index + 1}</span>
+                          <div style="display:flex; gap:0.35rem;">
+                            <button
+                              type="button"
+                              class="mod-mini-btn"
+                              data-open-unsplash-picker={post.id}
+                              data-picker-target="inline"
+                              data-picker-slot={String(img.index)}
+                              data-default-query={defaultQuery}
+                            >
+                              Change
+                            </button>
+                            <button
+                              type="button"
+                              class="mod-mini-btn mod-mini-danger"
+                              data-remove-post-image={post.id}
+                              data-remove-target="inline"
+                              data-remove-slot={String(img.index)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                        <figure class="cover-figure" style="margin:0;">
+                          <img
+                            src={img.url}
+                            alt={img.alt || 'In-article photo preview'}
+                            class="mod-image-thumb"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                          {img.authorName && img.authorUrl ? (
+                            <figcaption class="cover-credit">
+                              Photo by{' '}
+                              <a href={buildUnsplashReferralUrl(img.authorUrl)} target="_blank" rel="noopener noreferrer">
+                                {img.authorName}
+                              </a>{' '}
+                              on{' '}
+                              <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer">
+                                Unsplash
+                              </a>
+                            </figcaption>
+                          ) : img.caption ? (
+                            <figcaption class="cover-credit">{img.caption}</figcaption>
+                          ) : null}
+                          {img.alt && <span class="mod-image-alt">Alt: {img.alt}</span>}
+                        </figure>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Inline Unsplash Picker (populated via server-side search API) */}
+                  <div class="mod-picker-panel" data-unsplash-picker={post.id} hidden>
+                    <div class="mod-picker-bar">
+                      <span class="mod-picker-mode" data-picker-mode-label>
+                        Choose cover photo
+                      </span>
+                      <button type="button" class="mod-mini-btn" data-close-unsplash-picker={post.id}>
+                        Close
+                      </button>
+                    </div>
+                    <div class="mod-picker-search">
+                      <input
+                        type="search"
+                        class="input-field"
+                        value={defaultQuery}
+                        placeholder="Search Unsplash photos..."
+                        data-picker-query={post.id}
+                        aria-label={`Search Unsplash for ${post.title}`}
+                      />
+                      <button type="button" class="primary-btn" data-picker-search-btn={post.id}>
+                        Search
+                      </button>
+                    </div>
+                    <div class="meta-row" data-picker-status={post.id} />
+                    <div class="mod-picker-results" data-picker-results={post.id} />
+                  </div>
+                </section>
 
                 <details class="toc-mobile" style="display:block; margin-bottom:0.9rem;">
                   <summary>Preview full article</summary>
@@ -200,6 +391,11 @@ export async function adminModerationPageHandler(c: AppContext) {
                     <a href={`/studio/posts/${post.id}`} class="icon-btn">
                       Edit
                     </a>
+                    {post.status === 'published' && (
+                      <a href={`/articles/${post.slug}`} class="icon-btn">
+                        View live
+                      </a>
+                    )}
                   </div>
                 </div>
               </article>
@@ -574,4 +770,288 @@ export async function updateAdSlotApiHandler(c: AppContext) {
   }
 
   return c.json({ ok: true, slot: updated });
+}
+
+// ---------- Admin Unsplash Image Search, Fetch, Select & Remove APIs ----------
+
+export async function searchPostUnsplashApiHandler(c: AppContext) {
+  const admin = requireAdminApi(c);
+  if (admin instanceof Response) return admin;
+
+  if (!(await verifyCsrf(c))) {
+    return c.json({ error: 'invalid_csrf', message: 'Invalid CSRF token.' }, 403);
+  }
+
+  const limited = await enforceRateLimit(c, 'moderation', `unsplash_search:${admin.id}`, {
+    limit: 30,
+    windowSeconds: 300,
+  });
+  if (limited) return limited;
+
+  const postId = c.req.param('id') ?? '';
+  const repo = new PluminaRepository(c.env.DB);
+  const post = await repo.getPostById(postId);
+  if (!post) {
+    return c.json({ error: 'not_found', message: 'Post not found.' }, 404);
+  }
+
+  const body = (await c.req.json().catch(() => ({}))) as { query?: string };
+  const query =
+    sanitizePlainText(body.query ?? '', 120) ||
+    buildUnsplashSearchQuery({
+      title: post.title,
+      categoryName: post.category.name,
+      tags: post.tags.map((t) => t.name),
+    });
+
+  // Search ONLY — never triggers download_location during preview browsing
+  const result = await searchUnsplashPhotos({
+    accessKey: c.env.UNSPLASH_ACCESS_KEY,
+    query,
+    perPage: 8,
+    orientation: 'landscape',
+    fallbackAlt: post.title,
+  });
+
+  if (!result.ok) {
+    return c.json(
+      {
+        ok: false,
+        rateLimited: result.rateLimited,
+        message: result.error || 'Could not search Unsplash right now.',
+        photos: [],
+      },
+      result.rateLimited ? 429 : 503
+    );
+  }
+
+  return c.json({
+    ok: true,
+    query,
+    remaining: result.remaining,
+    photos: result.photos,
+  });
+}
+
+export async function fetchPostImageApiHandler(c: AppContext) {
+  const admin = requireAdminApi(c);
+  if (admin instanceof Response) return admin;
+
+  if (!(await verifyCsrf(c))) {
+    return c.json({ error: 'invalid_csrf', message: 'Invalid CSRF token.' }, 403);
+  }
+
+  const limited = await enforceRateLimit(c, 'moderation', `unsplash_fetch:${admin.id}`, {
+    limit: 20,
+    windowSeconds: 300,
+  });
+  if (limited) return limited;
+
+  const postId = c.req.param('id') ?? '';
+  const repo = new PluminaRepository(c.env.DB);
+  const post = await repo.getPostById(postId);
+  if (!post) {
+    return c.json({ error: 'not_found', message: 'Post not found.' }, 404);
+  }
+
+  const body = (await c.req.json().catch(() => ({}))) as { includeInline?: boolean };
+  const existingInline = extractInlineImages(post.content_md);
+  const wantInline =
+    body.includeInline !== undefined
+      ? Boolean(body.includeInline)
+      : existingInline.length === 0 && shouldIncludeInlineImages(post.content_md);
+
+  const picked = await selectUnsplashImagesForPost({
+    accessKey: c.env.UNSPLASH_ACCESS_KEY,
+    title: post.title,
+    categoryName: post.category.name,
+    tags: post.tags.map((t) => t.name),
+    contentMd: post.content_md,
+    includeInline: wantInline,
+  });
+
+  if (picked.rateLimited) {
+    return c.json(
+      {
+        ok: false,
+        rateLimited: true,
+        message:
+          picked.error ||
+          'Unsplash API hourly limit reached. You can still approve and publish without an image.',
+      },
+      429
+    );
+  }
+
+  if (!picked.cover) {
+    return c.json(
+      {
+        ok: false,
+        rateLimited: false,
+        message: picked.error || 'No matching Unsplash photos found for this article.',
+      },
+      c.env.UNSPLASH_ACCESS_KEY ? 404 : 503
+    );
+  }
+
+  let nextContentMd = post.content_md;
+  if (picked.inlinePhotos.length > 0 && existingInline.length === 0) {
+    nextContentMd = insertInlineImagesIntoMarkdown(post.content_md, picked.inlinePhotos);
+  }
+
+  const updated = await repo.updatePostImages(post.id, {
+    cover: {
+      url: picked.cover.url,
+      credit: picked.cover.creditText,
+      alt: picked.cover.alt,
+      authorName: picked.cover.authorName,
+      authorUrl: picked.cover.authorUrl,
+      unsplashId: picked.cover.id,
+      downloadLocation: picked.cover.downloadLocation,
+    },
+    contentMd: nextContentMd !== post.content_md ? nextContentMd : undefined,
+  });
+
+  return c.json({
+    ok: true,
+    cover: picked.cover,
+    inlineAdded: picked.inlinePhotos.length,
+    postId: updated?.id ?? post.id,
+  });
+}
+
+export async function selectPostImageApiHandler(c: AppContext) {
+  const admin = requireAdminApi(c);
+  if (admin instanceof Response) return admin;
+
+  if (!(await verifyCsrf(c))) {
+    return c.json({ error: 'invalid_csrf', message: 'Invalid CSRF token.' }, 403);
+  }
+
+  const limited = await enforceRateLimit(c, 'moderation', `unsplash_select:${admin.id}`, {
+    limit: 30,
+    windowSeconds: 300,
+  });
+  if (limited) return limited;
+
+  const postId = c.req.param('id') ?? '';
+  const repo = new PluminaRepository(c.env.DB);
+  const post = await repo.getPostById(postId);
+  if (!post) {
+    return c.json({ error: 'not_found', message: 'Post not found.' }, 404);
+  }
+
+  const body = (await c.req.json().catch(() => null)) as {
+    target?: 'cover' | 'inline';
+    slotIndex?: number;
+    photo?: Partial<UnsplashPhoto>;
+  } | null;
+
+  if (!body || !body.photo || !isAllowedUnsplashImageUrl(body.photo.url)) {
+    return c.json({ error: 'invalid_photo', message: 'Please select a valid Unsplash image URL.' }, 400);
+  }
+
+  const photoId = sanitizePlainText(body.photo.id ?? '', 40);
+  const authorName = sanitizePlainText(body.photo.authorName ?? 'Unsplash contributor', 80);
+  const authorUrl = buildUnsplashReferralUrl(body.photo.authorUrl);
+  const alt = sanitizePlainText(body.photo.alt ?? post.title, 180) || post.title;
+  const downloadLocation =
+    body.photo.downloadLocation && isAllowedUnsplashDownloadLocation(body.photo.downloadLocation)
+      ? body.photo.downloadLocation
+      : '';
+
+  const normalized: UnsplashPhoto = {
+    id: photoId || 'unsplash',
+    url: body.photo.url!,
+    thumbUrl: isAllowedUnsplashImageUrl(body.photo.thumbUrl) ? body.photo.thumbUrl! : body.photo.url!,
+    alt,
+    authorName,
+    authorUrl,
+    creditText: formatUnsplashCreditText(authorName),
+    downloadLocation,
+  };
+
+  // Trigger Unsplash download tracking strictly on explicit selection
+  if (downloadLocation) {
+    await triggerUnsplashDownload(c.env.UNSPLASH_ACCESS_KEY, downloadLocation);
+  }
+
+  const target = body.target === 'inline' ? 'inline' : 'cover';
+  if (target === 'cover') {
+    await repo.updatePostImages(post.id, {
+      cover: {
+        url: normalized.url,
+        credit: normalized.creditText,
+        alt: normalized.alt,
+        authorName: normalized.authorName,
+        authorUrl: normalized.authorUrl,
+        unsplashId: normalized.id,
+        downloadLocation: normalized.downloadLocation,
+      },
+    });
+  } else {
+    const existing = extractInlineImages(post.content_md);
+    const slotIndex =
+      typeof body.slotIndex === 'number' && Number.isInteger(body.slotIndex) && body.slotIndex >= 0
+        ? body.slotIndex
+        : existing.length;
+    const nextMd =
+      slotIndex < existing.length
+        ? replaceInlineImageInMarkdown(post.content_md, slotIndex, normalized)
+        : appendInlineImageToMarkdown(post.content_md, normalized);
+    await repo.updatePostImages(post.id, { contentMd: nextMd });
+  }
+
+  return c.json({ ok: true, target, photo: normalized });
+}
+
+export async function removePostImageApiHandler(c: AppContext) {
+  const admin = requireAdminApi(c);
+  if (admin instanceof Response) return admin;
+
+  if (!(await verifyCsrf(c))) {
+    return c.json({ error: 'invalid_csrf', message: 'Invalid CSRF token.' }, 403);
+  }
+
+  const limited = await enforceRateLimit(c, 'moderation', `unsplash_remove:${admin.id}`, {
+    limit: 30,
+    windowSeconds: 300,
+  });
+  if (limited) return limited;
+
+  const postId = c.req.param('id') ?? '';
+  const repo = new PluminaRepository(c.env.DB);
+  const post = await repo.getPostById(postId);
+  if (!post) {
+    return c.json({ error: 'not_found', message: 'Post not found.' }, 404);
+  }
+
+  const body = (await c.req.json().catch(() => ({}))) as {
+    target?: 'cover' | 'inline';
+    slotIndex?: number;
+  };
+  const target = body.target === 'inline' ? 'inline' : 'cover';
+
+  if (target === 'cover') {
+    await repo.updatePostImages(post.id, {
+      cover: {
+        url: null,
+        credit: '',
+        alt: '',
+        authorName: '',
+        authorUrl: '',
+        unsplashId: '',
+        downloadLocation: '',
+      },
+    });
+  } else {
+    const slotIndex =
+      typeof body.slotIndex === 'number' && Number.isInteger(body.slotIndex) && body.slotIndex >= 0
+        ? body.slotIndex
+        : 0;
+    const nextMd = removeInlineImageFromMarkdown(post.content_md, slotIndex);
+    await repo.updatePostImages(post.id, { contentMd: nextMd });
+  }
+
+  return c.json({ ok: true, target });
 }

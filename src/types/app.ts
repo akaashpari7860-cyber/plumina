@@ -8,6 +8,7 @@ export type AppBindings = Omit<Env, 'ADMIN_EMAIL' | 'SITE_URL' | 'GEMINI_MODEL'>
   GOOGLE_CLIENT_SECRET?: string;
   SESSION_SECRET?: string;
   GEMINI_API_KEY?: string;
+  UNSPLASH_ACCESS_KEY?: string;
   GITHUB_TOKEN?: string;
   DEV_TEST_LOGIN?: string;
 };

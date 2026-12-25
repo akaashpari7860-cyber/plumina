@@ -119,6 +119,28 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
       continue;
     }
 
+    // Standalone Markdown image figure: ![alt](https://...) with optional *caption* on next line
+    const imageMatch = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(trimmed);
+    if (imageMatch) {
+      const rawAlt = (imageMatch[1] ?? '').trim();
+      const rawUrl = (imageMatch[2] ?? '').trim();
+      if (isSafeUrl(rawUrl) && (rawUrl.startsWith('https://') || rawUrl.startsWith('http://'))) {
+        let captionHtml = '';
+        const nextTrimmed = (lines[i + 1] ?? '').trim();
+        const capMatch = /^\*(.+)\*$/.exec(nextTrimmed);
+        if (capMatch && capMatch[1]) {
+          captionHtml = `<figcaption>${renderInline(capMatch[1].trim())}</figcaption>`;
+          i += 1;
+        }
+        const safeAlt = escapeHtml(rawAlt || 'Article photo');
+        htmlParts.push(
+          `<figure class="article-inline-figure"><img src="${escapeHtml(rawUrl)}" alt="${safeAlt}" loading="lazy" decoding="async" />${captionHtml}</figure>`
+        );
+      }
+      i += 1;
+      continue;
+    }
+
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
       htmlParts.push('<hr />');
@@ -187,6 +209,7 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
         current.startsWith('>') ||
         /^[-*]\s+/.test(current) ||
         /^\d+\.\s+/.test(current) ||
+        /^!\[([^\]]*)\]\(([^)\s]+)\)$/.test(current) ||
         /^(-{3,}|\*{3,}|_{3,})$/.test(current)
       ) {
         break;

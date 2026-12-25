@@ -9,6 +9,7 @@ import {
   fetchHackerNewsTopics,
   type TopicCandidate,
 } from './sources';
+import { insertInlineImagesIntoMarkdown, selectUnsplashImagesForPost } from './unsplash';
 
 export interface DailyCuratorSummary {
   ok: boolean;
@@ -92,6 +93,9 @@ export async function runDailyCurator(
   );
 
   const createdPosts: DailyCuratorSummary['createdPosts'] = [];
+  const categories = await repo.listCategories();
+  const categoryNameById = new Map(categories.map((cat) => [cat.id, cat.name]));
+  let unsplashRateLimited = false;
 
   for (const candidate of selected) {
     try {
@@ -101,13 +105,69 @@ export async function runDailyCurator(
         candidate,
       });
 
+      // Fetch relevant Unsplash cover + up to 2 in-article images (for longer posts).
+      // Gracefully continue without images if key is missing or Unsplash rate limit is reached.
+      let contentMd = draft.contentMd;
+      let coverMeta: {
+        url: string | null;
+        credit: string;
+        alt: string;
+        authorName: string;
+        authorUrl: string;
+        unsplashId: string;
+        downloadLocation: string;
+      } = {
+        url: null,
+        credit: '',
+        alt: '',
+        authorName: '',
+        authorUrl: '',
+        unsplashId: '',
+        downloadLocation: '',
+      };
+
+      if (env.UNSPLASH_ACCESS_KEY && !unsplashRateLimited) {
+        const picked = await selectUnsplashImagesForPost({
+          accessKey: env.UNSPLASH_ACCESS_KEY,
+          title: draft.title,
+          categoryName: categoryNameById.get(candidate.suggestedCategoryId),
+          tags: draft.tags.map((t) => t.name),
+          contentMd: draft.contentMd,
+        });
+
+        if (picked.rateLimited) {
+          unsplashRateLimited = true;
+          errors.push('unsplash: hourly rate limit reached; continuing draft without images.');
+        } else if (picked.cover) {
+          coverMeta = {
+            url: picked.cover.url,
+            credit: picked.cover.creditText,
+            alt: picked.cover.alt,
+            authorName: picked.cover.authorName,
+            authorUrl: picked.cover.authorUrl,
+            unsplashId: picked.cover.id,
+            downloadLocation: picked.cover.downloadLocation,
+          };
+          if (picked.inlinePhotos.length > 0) {
+            contentMd = insertInlineImagesIntoMarkdown(draft.contentMd, picked.inlinePhotos);
+          }
+        }
+      }
+
       const sourceHash = await buildSourceHash(candidate.canonicalUrl);
       const saved = await repo.createAiAssistedPendingPost({
         title: draft.title,
         excerpt: draft.excerpt,
-        contentMd: draft.contentMd,
+        contentMd,
         categoryId: candidate.suggestedCategoryId,
         coverTheme: draft.coverTheme,
+        coverImageUrl: coverMeta.url,
+        coverImageCredit: coverMeta.credit,
+        coverImageAlt: coverMeta.alt,
+        coverImageAuthorName: coverMeta.authorName,
+        coverImageAuthorUrl: coverMeta.authorUrl,
+        coverImageUnsplashId: coverMeta.unsplashId,
+        coverImageDownloadLocation: coverMeta.downloadLocation,
         tags: draft.tags,
         sourceType: candidate.sourceType,
         sourceName: candidate.sourceName,

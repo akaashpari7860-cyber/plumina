@@ -41,5 +41,6 @@
   // - GOOGLE_CLIENT_SECRET
   // - SESSION_SECRET
   // - GEMINI_API_KEY
+  // - UNSPLASH_ACCESS_KEY
   // - GITHUB_TOKEN (optional: raises GitHub Search API rate limits)
 }

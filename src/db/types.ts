@@ -47,6 +47,11 @@ export interface PostSummary {
   cover_theme: string;
   cover_image_url: string | null;
   cover_image_credit: string;
+  cover_image_alt: string;
+  cover_image_author_name: string;
+  cover_image_author_url: string;
+  cover_image_unsplash_id: string;
+  cover_image_download_location: string;
   status: PostStatus;
   featured: number;
   reading_time_minutes: number;
