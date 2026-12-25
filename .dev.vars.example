@@ -1,0 +1,15 @@
+# Copy this file to .dev.vars for local development (never commit .dev.vars)
+# In production, store all keys ONLY via `npx wrangler secret put <KEY>`
+
+# Google Sign-In OAuth 2.0 Web Client (free, no credit card)
+# Authorized redirect URI (local): http://localhost:8787/auth/google/callback
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+SESSION_SECRET=replace-with-at-least-32-random-hex-characters
+ADMIN_EMAIL=your-google-email@gmail.com
+
+# Google Gemini API key from Google AI Studio (free tier, no credit card)
+GEMINI_API_KEY=your-gemini-api-key
+
+# Optional GitHub personal access token (public read-only) to avoid unauthenticated GitHub Search rate limits
+# GITHUB_TOKEN=

@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "plumina",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "SITE_NAME": "Plumina",
+    "SITE_URL": "https://plumina.akaashpari7860.workers.dev",
+    // Sole admin Google account email for editorial approval/rejection rights
+    "ADMIN_EMAIL": "akaashpari7860@gmail.com",
+    // Free-tier Gemini model used by daily topic curator (API key lives ONLY in Cloudflare Secrets)
+    "GEMINI_MODEL": "gemini-2.5-flash",
+    "DAILY_DRAFT_COUNT": "2"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "plumina-db",
+      "database_id": "3f766eda-3499-478e-8c2f-1c94ddf96dff",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Daily Cron Trigger (07:00 UTC) — Free tier allows up to 5 triggers/account
+  "triggers": {
+    "crons": ["0 7 * * *"]
+  }
+  // Secrets (configure in .dev.vars locally and via `wrangler secret put` in production — NEVER commit):
+  // - GOOGLE_CLIENT_ID
+  // - GOOGLE_CLIENT_SECRET
+  // - SESSION_SECRET
+  // - GEMINI_API_KEY
+  // - GITHUB_TOKEN (optional: raises GitHub Search API rate limits)
+}
